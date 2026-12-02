@@ -52,9 +52,9 @@ describe("colouring far blocks while idle", () => {
     expect(shiki.codeToHtml).not.toHaveBeenCalled();
     expect(host.querySelector(".shiki")).toBeNull();
     await runIdle();
-    expect(shiki.codeToHtml.mock.calls.map(([code]) => code)).toEqual(["first = 1"]);
+    await vi.waitFor(() => expect(shiki.codeToHtml.mock.calls.map(([code]) => code)).toEqual(["first = 1"]));
     await runIdle();
-    expect(shiki.codeToHtml.mock.calls.map(([code]) => code)).toEqual(["first = 1", "second = 2"]);
+    await vi.waitFor(() => expect(shiki.codeToHtml.mock.calls.map(([code]) => code)).toEqual(["first = 1", "second = 2"]));
     expect(host.querySelector(".shiki"), "far blocks stay plain").toBeNull();
     const first = host.querySelector('[data-look="code-block"]')!;
     const observer = FarObserver.all.find((one) => one.watched.has(first))!;
