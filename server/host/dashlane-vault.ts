@@ -16,6 +16,7 @@ async function credentials(key: string, id?: string): Promise<unknown[]> {
     const args = ["/opt/dashlane/dist/index.cjs", "password", "-o", "json"];
     if (id) args.push("id=" + id);
     const { stdout } = await run(process.execPath, args, {
+      windowsHide: true,
       env: { HOME: home, DASHLANE_SERVICE_DEVICE_KEYS: key }, timeout: 60000, maxBuffer: 16 * 1024 * 1024,
     });
     const rows: unknown = JSON.parse(stdout.trim().split("\n").at(-1) ?? "");
