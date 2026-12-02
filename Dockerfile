@@ -266,11 +266,6 @@ RUN git init -q . \
   && node dist/index.cjs --version
 
 FROM runtime AS server
-COPY --from=dashlane /opt/dashlane/dist /opt/dashlane/dist
-COPY --from=dashlane /opt/dashlane/node_modules /opt/dashlane/node_modules
-COPY --from=dashlane /opt/dashlane/LICENSE /opt/dashlane/LICENSE
-ENV OMB_DASHLANE_ENABLED=1
-RUN node /opt/dashlane/dist/index.cjs --version
 # Tools bots reach for in their shell on a self-hosted server, all from Debian bookworm: jq for JSON, ripgrep and fd to
 # search, sqlite3, zstd, xz, zip and unzip for archives, file, less and ps. Without them a bot installs its own copies
 # into the volume, where nothing updates them. Their own layer, beneath the app files, so a code-only change leaves it
@@ -284,6 +279,11 @@ RUN apt-get update \
 # Optional engine CLIs baked into the image (space-separated npm packages).
 ARG ENGINES=""
 RUN if [ -n "$ENGINES" ]; then HOME=/tmp/omb-build-home npm install -g --no-audit --no-fund $ENGINES && rm -rf /tmp/omb-build-home /tmp/node-compile-cache; fi
+COPY --from=dashlane /opt/dashlane/dist /opt/dashlane/dist
+COPY --from=dashlane /opt/dashlane/node_modules /opt/dashlane/node_modules
+COPY --from=dashlane /opt/dashlane/LICENSE /opt/dashlane/LICENSE
+ENV OMB_DASHLANE_ENABLED=1
+RUN node /opt/dashlane/dist/index.cjs --version
 COPY --from=build --chown=maus:maus /src/dist-native/duckdb/target ./duckdb
 COPY --from=build --chown=maus:maus /src/dist-server ./dist-server
 COPY --from=build --chown=maus:maus /src/dist ./dist
