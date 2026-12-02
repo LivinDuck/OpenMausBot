@@ -9,6 +9,7 @@ import type { OnePasswordLogins } from "./onepassword.ts";
 import type { LoginRouteDeps } from "./routes/logins.ts";
 import { savedSecretsPrompt } from "./system-prompt.ts";
 import { findLinkedSecret, linkedCandidates, linkedSecretNames, linkedSecrets, linkedSites, readLinkedSecret, type LinkedSecretUse, type VaultProvider } from "./vault/providers.ts";
+import type { DashlaneVault } from "./host/dashlane-vault.ts";
 import type { BitwardenLogins } from "./host/bitwarden-vault.ts";
 import type { BitwardenSecrets } from "./host/bitwarden-secrets.ts";
 
@@ -60,6 +61,7 @@ export function cardLoginPlace(cardHost: string, observed: ObservedPage | null, 
 export class BotLogins {
   readonly store: VaultStore;
   readonly onePassword: OnePasswordLogins;
+  readonly dashlane: DashlaneVault | null;
   readonly bitwarden: BitwardenLogins | null;
   readonly bitwardenSecrets: BitwardenSecrets | null;
   readonly providers: readonly VaultProvider[];
@@ -70,12 +72,13 @@ export class BotLogins {
 
   /** `hold` masks a value read from a linked manager wherever text crosses to a bot or a transcript. */
   constructor(store: VaultStore, onePassword: OnePasswordLogins, bots: () => ReadonlyArray<{ id: string; browserProfile?: string | null }> = () => [],
-    hold: (value: string) => void = () => {}, bitwarden: BitwardenLogins | null = null, bitwardenSecrets: BitwardenSecrets | null = null) {
+    hold: (value: string) => void = () => {}, bitwarden: BitwardenLogins | null = null, bitwardenSecrets: BitwardenSecrets | null = null, dashlane: DashlaneVault | null = null) {
+    this.dashlane = dashlane;
     this.store = store;
     this.onePassword = onePassword;
     this.bitwarden = bitwarden;
     this.bitwardenSecrets = bitwardenSecrets;
-    this.providers = [onePassword, ...(bitwarden ? [bitwarden] : []), ...(bitwardenSecrets ? [bitwardenSecrets] : [])];
+    this.providers = [onePassword, ...(dashlane ? [dashlane] : []), ...(bitwarden ? [bitwarden] : []), ...(bitwardenSecrets ? [bitwardenSecrets] : [])];
     this.bots = bots;
     this.hold = hold;
   }
@@ -209,6 +212,7 @@ export class BotLogins {
         // Kept whole, even for an item not loaded here yet: it then opens no wider than the computer that chose it.
         setItemGrants: (grants, keep) => this.store.setOnePasswordItemGrants(keep ? { ...this.store.onePasswordItemGrants(), ...grants } : grants),
       },
+      dashlane: this.dashlane ?? undefined,
       bitwarden: this.bitwarden ? bitwardenRoutes(this.store, this.bitwarden) : undefined,
       bitwardenSecrets: this.bitwardenSecrets ? bitwardenSecretsRoutes(this.store, this.bitwardenSecrets) : undefined,
     };

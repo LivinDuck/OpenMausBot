@@ -14,6 +14,7 @@ import { LoginBotPicker, LoginForm } from "./LoginForm";
 import { Card, LearnMore, SETTINGS_INPUT, SettingsEmptyRow, SettingsField, SettingsGroup, SettingsLinkRow, SettingsRows } from "./SettingsPrimitives";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { EnvImportForm, SecretForm } from "./VaultSecretForms";
+import { DashlaneConnection } from "./DashlaneConnection";
 import { BitwardenConnection } from "./BitwardenConnection";
 import { BitwardenSecretsConnection } from "./BitwardenSecretsConnection";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -58,6 +59,7 @@ export function VaultSettings() {
   const [logins, setLogins] = useState<LoginSummary[] | null>(null);
   const [secrets, setSecrets] = useState<Array<VaultSecret | LinkedSecret>>([]);
   const [onePassword, setOnePassword] = useState<OnePasswordStatus>({ connected: false });
+  const [dashlane, setDashlane] = useState<Awaited<ReturnType<typeof listVault>>["dashlane"]>();
   const [bitwarden, setBitwarden] = useState<BitwardenStatus | null>(null);
   const [bitwardenSecrets, setBitwardenSecrets] = useState<BitwardenSecretsStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +86,7 @@ export function VaultSettings() {
       setLogins(answer.logins ?? []);
       setSecrets(answer.secrets ?? []);
       setOnePassword(answer.onePassword ?? { connected: false });
+      setDashlane(answer.dashlane);
       setBitwarden(answer.bitwarden ?? null);
       setBitwardenSecrets(answer.bitwardenSecrets ?? null);
       setError(null);
@@ -168,7 +171,7 @@ export function VaultSettings() {
           <div dir="auto" className="truncate text-[12px] text-ink-secondary">{login.username || t("settings.logins.noUsername")}</div>
           {signInHostsLine(login) && <div dir="ltr" className="truncate text-[12px] text-ink-tertiary" data-login-hosts>{signInHostsLine(login)}</div>}
           <div className="mt-0.5 text-[12px] leading-snug text-ink-tertiary">
-            {[t(SOURCE_KEYS[login.source]), whoLine(login.bots, login.onePassword), used(login.lastUsedAt)].join(" · ")}
+            {[login.source === "dashlane" ? "Dashlane" : t(SOURCE_KEYS[login.source]), whoLine(login.bots, login.onePassword), used(login.lastUsedAt)].join(" · ")}
           </div>
           {loginHeldBackFor(login, allBots).length > 0 && (
             <div className="mt-0.5 text-[12px] leading-snug text-warning" data-login-held-back>
@@ -176,7 +179,7 @@ export function VaultSettings() {
             </div>
           )}
         </div>
-        {login.source !== "1password" && login.source !== "bitwarden" && login.source !== "bitwarden-secrets" && rowButtons(login.id, "login", login.site, () => startEdit(login.id, login))}
+        {login.source !== "dashlane" && login.source !== "1password" && login.source !== "bitwarden" && login.source !== "bitwarden-secrets" && rowButtons(login.id, "login", login.site, () => startEdit(login.id, login))}
         {login.onePassword && itemButton(login.id, login.site)}
       </div>
       {editing === login.id && login.onePassword && itemEditor(login.onePassword, login.bots)}
@@ -292,6 +295,7 @@ export function VaultSettings() {
           </div>
           <OnePasswordConnection status={onePassword} disabled={logins === null} bots={bots} botNames={botNames} team={Boolean(state.config?.team)}
             onChange={async (next) => { setOnePassword(next); await load(); }} />
+          {dashlane && <DashlaneConnection status={dashlane} reload={load} />}
           {bitwarden && <BitwardenConnection status={bitwarden} disabled={logins === null} team={Boolean(state.config?.team)}
             onChange={async (next) => { setBitwarden(next); await load(); }} />}
           {bitwardenSecrets && <BitwardenSecretsConnection status={bitwardenSecrets} disabled={logins === null} team={Boolean(state.config?.team)}

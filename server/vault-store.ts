@@ -75,6 +75,7 @@ const fileSchema = z.object({
   /** Bitwarden's server address, API key and master password, read only by its command line tool's environment. */
   bitwarden: z.object({ serverUrl: z.string().min(1), clientId: z.string().min(1), clientSecret: z.string().min(1), password: z.string().min(1), connectedAt: z.number() }).optional(),
   /** Bitwarden Secrets Manager's server address and a machine account's access token. */
+  dashlaneKey: z.string().min(1).optional(),
   bitwardenSecrets: z.object({ serverUrl: z.string().min(1), accessToken: z.string().min(1), connectedAt: z.number() }).optional(),
   /** Vault id → the bots that may use its logins; a vault not named here is for every bot. Kept across reconnects. */
   onePasswordGrants: z.record(z.string(), botsSchema).optional(),
@@ -534,6 +535,15 @@ export class VaultStore {
     this.write(credentials ? { ...rest, bitwarden: { ...credentials, connectedAt: this.now() } } : rest);
   }
 
+  dashlaneKey(): string | null {
+    return this.read().dashlaneKey ?? null;
+  }
+
+  setDashlaneKey(key: string | null): void {
+    const { dashlaneKey: _previous, ...rest } = this.read();
+    this.write(key ? { ...rest, dashlaneKey: key } : rest);
+  }
+
   bitwardenSecretsCredentials(): BitwardenSecretsCredentials | null {
     const saved = this.read().bitwardenSecrets;
     return saved ? { serverUrl: saved.serverUrl, accessToken: saved.accessToken } : null;
@@ -593,6 +603,7 @@ export class VaultStore {
       ...data.logins.flatMap((login) => [login.password, ...(login.totp ? [login.totp.secret] : [])]),
       ...(data.onePassword ? [data.onePassword.token] : []),
       ...(data.bitwarden ? [data.bitwarden.clientSecret, data.bitwarden.password] : []),
+      ...(data.dashlaneKey ? [data.dashlaneKey] : []),
       ...(data.bitwardenSecrets ? [data.bitwardenSecrets.accessToken] : []),
       ...(data.secrets ?? []).map((secret) => secret.value),
     ];

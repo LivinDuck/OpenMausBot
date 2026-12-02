@@ -9,7 +9,7 @@ import { isJson, parseBots, type LoginRouteDeps } from "./logins.ts";
 import { PASS, type RouteHandler } from "./table.ts";
 
 export interface VaultRouteDeps {
-  logins: Pick<LoginRouteDeps, "list" | "botExists" | "onePassword" | "bitwarden" | "bitwardenSecrets">;
+  logins: Pick<LoginRouteDeps, "list" | "botExists" | "onePassword" | "bitwarden" | "bitwardenSecrets" | "dashlane">;
   secrets: Pick<VaultStore, "listSecrets" | "saveSecret" | "receiveSecret" | "updateSecret" | "removeSecret">;
   /** A linked password manager's secrets, listed beside the saved ones and changed only in the manager. */
   linked?: () => LinkedSecret[];
@@ -55,7 +55,8 @@ export function createVaultRoutes(deps: VaultRouteDeps): RouteHandler {
         return json(res, 200, { logins: [], secrets: deps.secrets.listSecrets(reader), onePassword: { connected: false }, ...(bitwarden ? { bitwarden: { connected: false } } : {}),
           ...(bitwardenSecrets ? { bitwardenSecrets: { connected: false } } : {}) });
       }
-      return json(res, 200, { logins: [...deps.logins.list(), ...deps.logins.onePassword.list(), ...(bitwarden?.list() ?? []), ...(bitwardenSecrets?.list() ?? [])],
+      return json(res, 200, { logins: [...deps.logins.list(), ...deps.logins.onePassword.list(), ...(deps.logins.dashlane?.list() ?? []), ...(bitwarden?.list() ?? []), ...(bitwardenSecrets?.list() ?? [])],
+        ...(deps.logins.dashlane ? { dashlane: deps.logins.dashlane.status() } : {}),
         secrets: [...deps.secrets.listSecrets(reader), ...(deps.linked?.() ?? [])], onePassword: deps.logins.onePassword.status(),
         ...(bitwarden ? { bitwarden: bitwarden.status() } : {}), ...(bitwardenSecrets ? { bitwardenSecrets: bitwardenSecrets.status() } : {}) });
     }
