@@ -27,6 +27,7 @@ export interface LoginRouteDeps {
      * unless `keep` leaves the items not named as they are. */
     setItemGrants(grants: Record<string, LoginBots>, keep?: boolean): void;
   };
+  dashlane?: Pick<import("../host/dashlane-vault.ts").DashlaneVault, "status" | "list" | "connect" | "disconnect" | "refresh">;
   /** Absent where Bitwarden is not offered. */
   bitwarden?: {
     status(): BitwardenStatus;
@@ -154,7 +155,7 @@ export function createLoginRoutes(deps: LoginRouteDeps): RouteHandler {
     if (path !== "/api/logins" && !path.startsWith("/api/logins/")) return PASS;
     res.setHeader("cache-control", "no-store");
     if (path === "/api/logins" && method === "GET") {
-      return json(res, 200, { logins: [...deps.list(), ...deps.onePassword.list(), ...(deps.bitwarden?.list() ?? []), ...(deps.bitwardenSecrets?.list() ?? [])],
+      return json(res, 200, { logins: [...deps.list(), ...deps.onePassword.list(), ...(deps.dashlane?.list() ?? []), ...(deps.bitwarden?.list() ?? []), ...(deps.bitwardenSecrets?.list() ?? [])],
         onePassword: deps.onePassword.status(), ...(deps.bitwarden ? { bitwarden: deps.bitwarden.status() } : {}),
         ...(deps.bitwardenSecrets ? { bitwardenSecrets: deps.bitwardenSecrets.status() } : {}) });
     }
@@ -170,6 +171,22 @@ export function createLoginRoutes(deps: LoginRouteDeps): RouteHandler {
       catch (error) { return json(res, 400, { error: error instanceof Error && error.message ? error.message : LOGIN_ERRORS.token }); }
     }
     if (path === `${ONE_PASSWORD}/refresh` && method === "POST") return json(res, 200, { onePassword: await deps.onePassword.refresh() });
+    if (path === "/api/logins/dashlane" || path === "/api/logins/dashlane/refresh") {
+      const provider = deps.dashlane;
+      if (!provider) return json(res, 404, { error: "Dashlane is unavailable." });
+      try {
+        if (path.endsWith("/refresh") && method === "POST") return json(res, 200, await provider.refresh());
+        if (path === "/api/logins/dashlane") {
+          if (method === "DELETE") return json(res, 200, provider.disconnect());
+          if (method === "POST") {
+            const body = await readBody(req, 16384);
+            if (typeof body?.key !== "string" || !/^dls_[^\s]{1,16000}$/u.test(body.key)) return json(res, 400, { error: "Enter a Dashlane service device key." });
+            return json(res, 200, await provider.connect(body.key));
+          }
+        }
+        return json(res, 405, { error: "method not allowed" });
+      } catch { return json(res, 400, { error: "Could not read Dashlane. Check your device key and connection." }); }
+    }
     if (path === BITWARDEN_SECRETS || path.startsWith(`${BITWARDEN_SECRETS}/`)) return bitwardenSecretsRoute(ctx, deps.bitwardenSecrets);
     if (path === BITWARDEN || path.startsWith(`${BITWARDEN}/`)) {
       if (!deps.bitwarden) return json(res, 404, { error: "not found" });

@@ -255,7 +255,22 @@ ENTRYPOINT ["/usr/bin/tini", "-s", "--"]
 CMD ["node", "/app/dist-server/cloud-home-start.js"]
 
 # The self-hosted server, last so a plain `docker build .` builds it.
+FROM node:24-bookworm AS dashlane
+WORKDIR /opt/dashlane
+RUN git init -q . \
+  && git fetch --depth=1 https://github.com/Dashlane/dashlane-cli.git 9a008862c61f84220129cdf11e1127a9adbd94a1 \
+  && git checkout -q --detach FETCH_HEAD \
+  && node .yarn/releases/yarn-4.5.1.cjs install --immutable \
+  && node .yarn/releases/yarn-4.5.1.cjs run build \
+  && node .yarn/releases/yarn-4.5.1.cjs workspaces focus --production \
+  && node dist/index.cjs --version
+
 FROM runtime AS server
+COPY --from=dashlane /opt/dashlane/dist /opt/dashlane/dist
+COPY --from=dashlane /opt/dashlane/node_modules /opt/dashlane/node_modules
+COPY --from=dashlane /opt/dashlane/LICENSE /opt/dashlane/LICENSE
+ENV OMB_DASHLANE_ENABLED=1
+RUN node /opt/dashlane/dist/index.cjs --version
 # Optional engine CLIs baked into the image (space-separated npm packages).
 ARG ENGINES=""
 RUN if [ -n "$ENGINES" ]; then HOME=/tmp/omb-build-home npm install -g --no-audit --no-fund $ENGINES && rm -rf /tmp/omb-build-home /tmp/node-compile-cache; fi

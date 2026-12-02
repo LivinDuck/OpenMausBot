@@ -10,6 +10,7 @@ export interface VaultList {
   secrets: Array<VaultSecret | LinkedSecret>;
   onePassword: OnePasswordStatus;
   /** Absent from a server that does not offer Bitwarden. */
+  dashlane?: { connected: boolean; items: number; error?: string };
   bitwarden?: BitwardenStatus;
   bitwardenSecrets?: BitwardenSecretsStatus;
 }

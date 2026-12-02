@@ -11,7 +11,7 @@ export { browserMatesOf };
 
 /** Where a login came from: the sign-in card's Save, Settings, or the person's
  * 1Password, Bitwarden or Bitwarden Secrets Manager (read-only here). */
-export type LoginSource = "card" | "settings" | "1password" | "bitwarden" | "bitwarden-secrets";
+export type LoginSource = "dashlane" | "card" | "settings" | "1password" | "bitwarden" | "bitwarden-secrets";
 
 /** Which bots may use a login: every bot, or the ones named. */
 export type LoginBots = "all" | string[];
