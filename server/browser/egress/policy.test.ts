@@ -114,6 +114,19 @@ describe("what each host lets a bot's browser reach", () => {
     expect(await decide("desktop", "nas.local:443", ["192.168.1.20"], { localNetwork: false })).toBe("local-network");
   });
 
+  it("lets a self-hosted browser use the Fake-IP router for DNS names when enabled", async () => {
+    const enabled = { allowFakeIp: true };
+    for (const address of ["198.18.0.2", "198.19.255.254"]) {
+      expect(await decide("server", "example.com:443", [address], enabled)).toBeNull();
+      expect(await decide("server", "example.com:443", [address])).toBe("fakeIp");
+      expect(await decide("server", address + ":443", [address], enabled)).toBe("fakeIp");
+      expect(await decide("server", "example.com:8799", [address], enabled)).toBe("omb");
+      expect(await decide("server", "example.com:443", [address, "169.254.169.254"], enabled)).toBe("metadata");
+      expect(await decide("cloud", "example.com:443", [address], enabled)).toBe("fakeIp");
+    }
+    expect(await decide("server", "example.com:443", ["198.18.0.1"], enabled)).toBe("fakeIp");
+  });
+
   it("lets the desktop reach Fake-IP answers in 198.18.0.0/15 under local-network rules", async () => {
     expect(await decide("desktop", "example.com:443", ["198.18.0.7"])).toBeNull();
     expect(await decide("desktop", "github.com:443", ["198.19.255.254", "::ffff:198.18.1.2"])).toBeNull();

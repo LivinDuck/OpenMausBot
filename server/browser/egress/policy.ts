@@ -106,6 +106,7 @@ export function allowList(entries: readonly string[] | undefined): (address: str
 }
 
 export interface EgressRules {
+  allowFakeIp?: boolean;
   host: EgressHost;
   /** A port one of OpenMausBot's own listeners holds on this machine. */
   ownPort(port: number): boolean;
@@ -132,6 +133,12 @@ export async function refusalFor(
     let kind = addressClass(address, own);
     if (kind === "reserved" && rules.host !== "desktop" && isIP(address) === 6 && listed(FAKE_IP, embeddedIPv4(address) ?? address)) return "fakeIp";
     if (kind === "reserved" && listed(FAKE_IP, address)) {
+      // A self-hosted browser may trust the local Fake-IP router for DNS names.
+      // Never use this exception for numeric targets or the router interface itself.
+      if (rules.host === "server" && rules.allowFakeIp && !isIP(host) && !namesThisMachine(host) && !listed(own, address)) {
+        if (rules.ownPort(port)) return "omb";
+        continue;
+      }
       if (rules.host !== "desktop") return "fakeIp";
       // A desktop proxy can route the address back to this computer, so keep OpenMausBot's own ports closed.
       if (rules.ownPort(port)) return "omb";

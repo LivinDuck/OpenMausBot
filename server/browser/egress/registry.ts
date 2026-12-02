@@ -134,6 +134,7 @@ export class BrowserEgress {
     if (!setup) throw new Error("The browser's network gate is not set up.");
     const config = setup.config();
     return {
+      allowFakeIp: process.env.OMB_BROWSER_ALLOW_FAKE_IP === "1",
       host: setup.host,
       ownPort: (port) => setup.listeners.has(port),
       botPort: (port) => setup.ownership.botOwned(port),
